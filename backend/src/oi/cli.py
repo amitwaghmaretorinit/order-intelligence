@@ -12,7 +12,10 @@ Handler = Callable[[argparse.Namespace], int]
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="oi", description="Order Intelligence tools")
     parser.add_argument("--version", action="store_true", help="print version and exit")
-    parser.add_subparsers(dest="command", metavar="COMMAND")
+    sub = parser.add_subparsers(dest="command", metavar="COMMAND")
+    from oi.data import commands as data_commands
+
+    data_commands.register(sub)
     return parser
 
 
