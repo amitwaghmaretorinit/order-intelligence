@@ -16,15 +16,25 @@ Orders arrive by chat, email, phone and sales reps. Staff manually resolve produ
 
 ## Stack
 
-- TypeScript, pnpm monorepo
-- Next.js (frontend), Node.js + Fastify (backend)
-- Anthropic TypeScript SDK (raw tool loop first; Claude Agent SDK later)
-- Zod (validation), Drizzle (ORM)
+Python backend, TypeScript frontend. (Deviation from the roadmap's TypeScript edition — decided 2026-12-05.)
+
+Backend (`backend/`, Python 3.12+):
+- uv (packages and virtualenvs), Ruff (lint/format), mypy strict
+- FastAPI (API), Pydantic v2 (validation, structured output schemas)
+- SQLAlchemy 2 + Alembic (ORM, migrations), pgvector
+- Anthropic Python SDK (raw tool loop first; Claude Agent SDK later)
+- MCP Python SDK
+- pytest, OpenTelemetry
+
+Frontend (`web/`):
+- Next.js + TypeScript, pnpm
+- API types generated from FastAPI's OpenAPI schema — never hand-written
+- Playwright (end-to-end)
+
+Shared infra:
 - PostgreSQL + pgvector, Redis (cache/sessions)
-- MCP TypeScript SDK
-- Vitest, Playwright, OpenTelemetry
 - Docker Compose for local infra and mock ERP services
-- Python only if a specialised solver clearly helps (Phase 10)
+- Sandbox (Phase 10): isolated container, no network, no ERP credentials
 
 ## Phases
 
