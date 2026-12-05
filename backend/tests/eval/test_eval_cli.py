@@ -90,3 +90,15 @@ def test_fixtures_verify_reports_problems(
     root = fixtures(tmp_path, 1)
     assert main(["fixtures", "verify", "--dir", str(root / "heldout")]) == 1
     assert f"no {MANIFEST}" in capsys.readouterr().out
+
+
+def test_eval_with_custom_fixtures_refuses_default_report(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = fixtures(tmp_path, 20)
+    main(["fixtures", "lock", "--dir", str(root / "heldout")])
+    code = main(
+        ["eval", "--phase", "0", "--fixtures", str(root), "--traces", str(tmp_path / "runs")]
+    )
+    assert code == 2
+    assert "--report" in capsys.readouterr().out

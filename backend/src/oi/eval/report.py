@@ -10,7 +10,12 @@ from pathlib import Path
 from oi.eval.runner import RunSummary
 
 
-def render(summary: RunSummary, gate: str, gate_passed: bool) -> str:
+def render(
+    summary: RunSummary,
+    gate: str,
+    gate_passed: bool,
+    provenance: dict[str, str] | None = None,
+) -> str:
     s = summary
     lines = [
         f"# Phase {s.phase:02d} evaluation ({s.suite})",
@@ -26,6 +31,11 @@ def render(summary: RunSummary, gate: str, gate_passed: bool) -> str:
         f"| Cost | ${s.cost_usd:.4f} |",
         "",
     ]
+    if provenance:
+        labels = {"fixtures": "Fixtures", "manifest": "Manifest SHA-256", "commit": "Commit"}
+        lines += ["| Run | |", "|---|---|"]
+        lines += [f"| {labels.get(k, k)} | {v} |" for k, v in provenance.items()]
+        lines.append("")
     failures = [r for r in s.results if not r.passed]
     if failures:
         lines += ["## Failures", "", "| Case | Failed checks | Error |", "|---|---|---|"]

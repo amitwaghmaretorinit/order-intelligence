@@ -11,6 +11,8 @@ from typing import Any
 
 from oi.eval.cases import Case, load_cases
 from oi.eval.manifest import verify
+from oi.eval.pins import check_pin
+from oi.paths import FIXTURES
 
 
 @dataclass
@@ -117,5 +119,10 @@ def run(phase: int, suite: str, fixtures_root: Path) -> RunSummary:
         problems = verify(directory)
         if problems:
             raise ManifestError("held-out fixtures failed verification: " + "; ".join(problems))
+        if directory.resolve() == (FIXTURES / suite).resolve():
+            try:
+                check_pin(directory)
+            except ValueError as exc:
+                raise ManifestError(str(exc)) from exc
     cases = load_cases(directory / f"phase-{phase:02d}.jsonl")
     return run_cases(phase, suite, cases, spec.grader)

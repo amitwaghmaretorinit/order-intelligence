@@ -28,13 +28,17 @@ def _eval(args: argparse.Namespace) -> int:
     from oi.eval.runner import ManifestError, phase_suite, run
 
     spec = phase_suite(args.phase)
+    official = args.fixtures.resolve() == FIXTURES.resolve()
+    if args.suite == "heldout" and not official and args.report is None:
+        print("Custom --fixtures: pass --report PATH; the default report is for repo fixtures.")
+        return 2
     try:
         summary = run(args.phase, args.suite, args.fixtures)
     except ManifestError as exc:
         print(exc)
         return 2
     passed = spec.gate_passed(summary)
-    md = render(summary, spec.gate, passed)
+    md = render(summary, spec.gate, passed, _provenance(args.fixtures / args.suite))
     report = args.report or (
         EVAL_REPORTS / f"phase-{args.phase:02d}.md" if args.suite == "heldout" else None
     )
@@ -45,6 +49,21 @@ def _eval(args: argparse.Namespace) -> int:
     print(md)
     print(f"traces: {traces}" + (f"\nreport: {report}" if report else ""))
     return 0 if passed else 1
+
+
+def _provenance(directory: Path) -> dict[str, str]:
+    import subprocess
+
+    from oi.eval.manifest import MANIFEST
+    from oi.eval.pins import manifest_digest
+
+    commit = subprocess.run(
+        ["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, check=False
+    ).stdout.strip()
+    info = {"fixtures": str(directory.resolve()), "commit": commit or "unknown"}
+    if (directory / MANIFEST).exists():
+        info["manifest"] = manifest_digest(directory)
+    return info
 
 
 def _fixtures(args: argparse.Namespace) -> int:
