@@ -104,3 +104,23 @@ def test_health_and_fault_control_are_never_faulted(client: TestClient) -> None:
 
 def test_invalid_fault_rate_rejected(client: TestClient) -> None:
     assert client.put("/_faults", json={"error_rate": 1.5}).status_code == 422
+
+
+def test_fault_sequence_per_path_is_independent_of_other_requests() -> None:
+    repo = InMemoryRepository(
+        [*PRODUCTS, {**PRODUCTS[0], "sku": "TIS-0002-1"}],
+        INVENTORY,
+    )
+    client = TestClient(create_app(repo))
+    a, b = "/products/GLV-0001-2", "/products/TIS-0002-1"
+
+    set_faults(client, error_rate=0.5, seed=11)
+    alone = [client.get(a).status_code for _ in range(20)]
+
+    set_faults(client, error_rate=0.5, seed=11)
+    interleaved = []
+    for _ in range(20):
+        client.get(b)
+        interleaved.append(client.get(a).status_code)
+
+    assert interleaved == alone

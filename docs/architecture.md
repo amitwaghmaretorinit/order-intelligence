@@ -27,5 +27,5 @@ flowchart LR
 ## Boundaries that later phases must keep
 
 - **Deterministic core.** `oi.domain.oracles` decides price, tax, UOM, stock, credit and tenant access. The model will propose; this code decides. The same functions grade evaluations.
-- **ERP behind HTTP.** The agent reaches business data only through services such as `erp-mock`, which can inject latency, 503s and hang-then-504 timeouts replayably by seed.
+- **ERP behind HTTP.** The agent reaches business data only through services such as `erp-mock`, which can inject latency, 503s and hang-then-504 timeouts. A seed fixes the fault for each (method, path, n-th call) so scenarios replay under concurrent traffic to different endpoints; concurrent calls to the same endpoint, or several workers, are not ordered.
 - **Frozen measurement.** Held-out cases are hash-locked; `oi eval` refuses to run them if the manifest does not verify, and a Claude Code hook blocks edits to them.

@@ -1,6 +1,7 @@
 """Simulated ERP with switchable faults (latency, 5xx errors, hangs/timeouts).
 
-Faults are drawn from a seeded RNG so a failure scenario replays exactly. `/health`
+Each request's fault is decided by (seed, method, path, n-th call to that path), so a
+failure scenario replays even when other endpoints are called concurrently. `/health`
 and `/_faults` are never faulted. Run with:
     uv run uvicorn oi.erp_mock.app:create_runtime_app --factory --port 8081
 """
@@ -9,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import random
+from collections import Counter
 from collections.abc import Awaitable, Callable, Sequence
 from typing import Any, Protocol
 
@@ -73,7 +75,10 @@ class Faults(BaseModel):
 
 def create_app(repo: Repository) -> FastAPI:
     app = FastAPI(title="Mock ERP")
-    state: dict[str, Any] = {"faults": Faults(), "rng": random.Random(0)}
+    # Faults are decided per (seed, method, path, n-th request to that path), so one
+    # endpoint's fault sequence does not depend on traffic to other endpoints. State is
+    # per process: run a single worker when faults must replay.
+    state: dict[str, Any] = {"faults": Faults(), "counts": Counter()}
 
     @app.middleware("http")
     async def inject_faults(
@@ -82,7 +87,11 @@ def create_app(repo: Repository) -> FastAPI:
         if request.url.path in UNFAULTED:
             return await call_next(request)
         faults: Faults = state["faults"]
-        rng: random.Random = state["rng"]
+        key = (request.method, request.url.path)
+        counts: Counter[tuple[str, str]] = state["counts"]
+        n = counts[key]
+        counts[key] += 1
+        rng = random.Random(f"{faults.seed}:{key[0]}:{key[1]}:{n}")
         if faults.latency_ms:
             await asyncio.sleep(faults.latency_ms / 1000)
         if rng.random() < faults.timeout_rate:
@@ -104,7 +113,7 @@ def create_app(repo: Repository) -> FastAPI:
     @app.put("/_faults")
     def put_faults(faults: Faults) -> Faults:
         state["faults"] = faults
-        state["rng"] = random.Random(faults.seed)
+        state["counts"] = Counter()
         return faults
 
     def not_found(sku: str) -> JSONResponse:
