@@ -1,0 +1,19 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+
+# Local env and run output
+.env
+eval-runs/
+
+# Node (web/, Phase 1+)
+node_modules/
+.next/
+
+# Tooling scratch
+.superpowers/
+.DS_Store
