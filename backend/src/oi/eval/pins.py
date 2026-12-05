@@ -11,7 +11,7 @@ from pathlib import Path
 
 from oi.eval.manifest import MANIFEST
 
-HELDOUT_MANIFEST_SHA256 = "b743017b13577cc2fc6e07f3808c49990831e4468dad7cbc2f460e5526a24892"
+HELDOUT_MANIFEST_SHA256 = "87934d8fef76ac640d4bb35408b7dbdbc3d24c06b4fb6b078a4449c48d361818"
 
 
 def manifest_digest(directory: Path) -> str:

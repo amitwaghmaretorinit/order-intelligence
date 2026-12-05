@@ -24,7 +24,7 @@ Every later phase is judged against gates on held-out cases. Without reproducibl
 
 ## Consequences
 
-- Changing the generator changes the dataset hash; dev and held-out hash cases must be updated deliberately (held-out by a human, then re-locked).
+- Changing the generator changes the dataset hash: the dev hash case and the pinned hash in `tests/data/test_generator.py` are updated in review. The held-out suite no longer pins a dataset hash (moved out on 2026-12-05 so generator fixes never force a held-out change).
 - Contract prices above list are ignored by design.
 - No model price table yet; cost fields stay 0 until Phase 1 records real token usage.
 

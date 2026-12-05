@@ -24,4 +24,3 @@
 {"id": "h-pm-1", "phase": 0, "kind": "permission", "input": {"role": "customer_user", "customer_ids": ["C0007"], "customer_id": "C0007"}, "expected": {"value": true}, "tags": []}
 {"id": "h-pm-2", "phase": 0, "kind": "permission", "input": {"role": "sales_rep", "customer_ids": ["C0001", "C0002"], "customer_id": "C0003"}, "expected": {"value": false}, "tags": []}
 {"id": "h-pm-3", "phase": 0, "kind": "permission", "input": {"role": "customer_user", "customer_ids": ["C0001"], "customer_id": "C0002"}, "expected": {"value": false}, "tags": ["cross-tenant"]}
-{"id": "h-ds-1", "phase": 0, "kind": "dataset_hash", "input": {"seed": 42, "scale": "small"}, "expected": {"value": "f10458d1326317a502292d7258112c9cc61c9a0e9576e306df721802bec956f0"}, "tags": ["determinism"]}

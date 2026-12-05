@@ -63,5 +63,5 @@ docs/               roadmap, build plan, architecture, ADRs, evaluation reports
 
 - Architecture: [`docs/architecture.md`](docs/architecture.md)
 - Decision record: [`docs/adr/0000-phase-00-foundations.md`](docs/adr/0000-phase-00-foundations.md)
-- Evaluation: [`docs/evals/phase-00.md`](docs/evals/phase-00.md): 27/27 held-out cases pass. Deliberately setting VAT to 6 % fails 4 of 27 dev cases (VAT and the dataset-hash pin) and the gate.
+- Evaluation: [`docs/evals/phase-00.md`](docs/evals/phase-00.md): 26/26 held-out cases pass. Deliberately setting VAT to 6 % fails 4 of 27 dev cases (VAT and the dataset-hash pin) and the gate.
 - Limitations: listed in the ADR.

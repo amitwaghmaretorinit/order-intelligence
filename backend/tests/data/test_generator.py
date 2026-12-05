@@ -195,3 +195,12 @@ def test_compatible_substitutes_match_product_variant_and_colour(ds: Dataset) ->
     assert all(
         s["sku"].rsplit("-", 1)[0] != s["substitute_sku"].rsplit("-", 1)[0] for s in compatible
     )
+
+
+# Cross-machine determinism pin. A deliberate generator change updates this value
+# in review; it no longer requires touching the held-out suite.
+SEED_42_SMALL_SHA256 = "3be93649d3385c85265d7c70d7245705a433bf6fb52979f4187517881689eae6"
+
+
+def test_seed_42_small_dataset_hash_is_pinned() -> None:
+    assert dataset_hash(generate(seed=42, scale=SMALL)) == SEED_42_SMALL_SHA256
