@@ -342,16 +342,24 @@ def generate(seed: int = 42, scale: Scale = SCALES["small"]) -> Dataset:
 
     # Products: families of 1-3 size/variant siblings, round-robin over categories.
     family_of: dict[str, str] = {}
+    spec_key: dict[str, tuple[int, str, str, str | None]] = {}
+    earlier: dict[int, list[tuple[str, str | None, list[int], int]]] = defaultdict(list)
     family_no = 0
     while len(t["products"]) < scale.products:
         cat_idx = family_no % len(specs)
         spec = specs[cat_idx]
         family_no += 1
-        base = rng.choice(spec.bases)
-        supplier = rng.choice(t["suppliers"])
-        color = rng.choice(spec.colors) if spec.colors else None
-        k = rng.randint(1, min(3, len(spec.variants)))
-        variant_idx = sorted(rng.sample(range(len(spec.variants)), k))
+        if earlier[cat_idx] and rng.random() < 0.2:
+            # Same product line from another supplier: an equivalent for substitutions.
+            base, color, variant_idx, original = rng.choice(earlier[cat_idx])
+            supplier = rng.choice([s for s in t["suppliers"] if s["id"] != original])
+        else:
+            base = rng.choice(spec.bases)
+            supplier = rng.choice(t["suppliers"])
+            color = rng.choice(spec.colors) if spec.colors else None
+            k = rng.randint(1, min(3, len(spec.variants)))
+            variant_idx = sorted(rng.sample(range(len(spec.variants)), k))
+        earlier[cat_idx].append((base, color, variant_idx, supplier["id"]))
         family = f"{spec.prefix}-{family_no:04d}"
         for vi in variant_idx:
             if len(t["products"]) >= scale.products:
@@ -379,6 +387,7 @@ def generate(seed: int = 42, scale: Scale = SCALES["small"]) -> Dataset:
                 }
             )
             family_of[sku] = family
+            spec_key[sku] = (cat_idx + 1, base, variant, color)
             t["uom_conversions"].append({"sku": sku, "uom": "EA", "factor": 1})
             t["uom_conversions"].append({"sku": sku, "uom": "BOX", "factor": box})
             if rng.random() < 0.4:
@@ -391,10 +400,27 @@ def generate(seed: int = 42, scale: Scale = SCALES["small"]) -> Dataset:
     for p in products:
         by_category[p["category_id"]].append(p)
 
-    # Discontinued products (7 %), each with a compatible, active, same-category substitute.
-    discontinued = rng.sample(products, max(1, round(0.07 * len(products))))
-    for p in discontinued:
-        p["status"] = "discontinued"
+    # Discontinued products (7 %), each with an active equivalent from another family:
+    # same category, product line, variant and colour.
+    def equivalents(p: Row) -> list[Row]:
+        return [
+            q
+            for q in by_category[p["category_id"]]
+            if spec_key[q["sku"]] == spec_key[p["sku"]]
+            and family_of[q["sku"]] != family_of[p["sku"]]
+            and q["status"] == "active"
+        ]
+
+    candidates = [p for p in products if equivalents(p)]
+    rng.shuffle(candidates)
+    target = max(1, round(0.07 * len(products)))
+    discontinued: list[Row] = []
+    for p in candidates:
+        if len(discontinued) >= target:
+            break
+        if equivalents(p):  # re-check: an earlier pick may have used up the last one
+            p["status"] = "discontinued"
+            discontinued.append(p)
     sub_keys: set[tuple[str, str]] = set()
 
     def add_sub(sku: str, sub: str, compatible: bool, note: str) -> None:
@@ -405,13 +431,7 @@ def generate(seed: int = 42, scale: Scale = SCALES["small"]) -> Dataset:
             )
 
     for p in discontinued:
-        peers = [q for q in by_category[p["category_id"]] if q["status"] == "active"]
-        siblings = [q for q in peers if family_of[q["sku"]] == family_of[p["sku"]]]
-        same_variant = [
-            q for q in peers if q["attributes"]["variant"] == p["attributes"]["variant"]
-        ]
-        choice = (siblings or same_variant or peers)[0]
-        add_sub(p["sku"], choice["sku"], True, "Equivalent product, same specification")
+        add_sub(p["sku"], equivalents(p)[0]["sku"], True, "Equivalent product, same specification")
     # Incompatible pairs: same category, different variant (size, volume, colour).
     for p in rng.sample(products, max(5, len(products) // 40)):
         others = [
@@ -545,6 +565,7 @@ def generate(seed: int = 42, scale: Scale = SCALES["small"]) -> Dataset:
                 contracts[(c["id"], p["sku"])],
                 day,
                 qty_base,
+                sku=p["sku"],
             )
             total = oracles.line_total(price, qty_base)
             subtotal += total

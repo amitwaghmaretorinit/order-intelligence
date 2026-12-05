@@ -18,9 +18,11 @@ def _uom(i: dict[str, Any]) -> Any:
 
 
 def _price(i: dict[str, Any]) -> Any:
+    # A case prices one product; contracts without a "sku" belong to it.
+    sku = i.get("sku", "CASE-SKU")
     contracts = [
         oracles.PriceContract(
-            "",
+            c.get("sku", sku),
             Decimal(c["unit_price"]),
             date.fromisoformat(c["valid_from"]),
             date.fromisoformat(c["valid_to"]),
@@ -29,7 +31,7 @@ def _price(i: dict[str, Any]) -> Any:
         for c in i.get("contracts", [])
     ]
     return oracles.unit_price(
-        Decimal(i["list_price"]), contracts, date.fromisoformat(i["on"]), i["qty_base"]
+        Decimal(i["list_price"]), contracts, date.fromisoformat(i["on"]), i["qty_base"], sku=sku
     )
 
 

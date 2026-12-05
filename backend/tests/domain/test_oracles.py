@@ -57,33 +57,33 @@ def contract(
 
 
 def test_list_price_applies_without_contract() -> None:
-    assert unit_price(LIST, [], TODAY, 100) == LIST
+    assert unit_price(LIST, [], TODAY, 100, sku="GLV-1") == LIST
 
 
 def test_valid_contract_overrides_list_price() -> None:
-    assert unit_price(LIST, [contract("0.10")], TODAY, 100) == D("0.10")
+    assert unit_price(LIST, [contract("0.10")], TODAY, 100, sku="GLV-1") == D("0.10")
 
 
 def test_expired_contract_is_ignored() -> None:
     expired = contract("0.08", frm=date(2025, 1, 1), to=date(2025, 12, 31))
-    assert unit_price(LIST, [expired], TODAY, 100) == LIST
+    assert unit_price(LIST, [expired], TODAY, 100, sku="GLV-1") == LIST
 
 
 def test_contract_below_minimum_quantity_is_ignored() -> None:
-    assert unit_price(LIST, [contract("0.09", min_qty=1000)], TODAY, 999) == LIST
+    assert unit_price(LIST, [contract("0.09", min_qty=1000)], TODAY, 999, sku="GLV-1") == LIST
 
 
 def test_lowest_applicable_contract_wins() -> None:
     contracts = [contract("0.10"), contract("0.09", min_qty=500)]
-    assert unit_price(LIST, contracts, TODAY, 500) == D("0.09")
+    assert unit_price(LIST, contracts, TODAY, 500, sku="GLV-1") == D("0.09")
 
 
 def test_contract_validity_is_inclusive_of_end_date() -> None:
-    assert unit_price(LIST, [contract("0.10")], date(2026, 12, 31), 1) == D("0.10")
+    assert unit_price(LIST, [contract("0.10")], date(2026, 12, 31), 1, sku="GLV-1") == D("0.10")
 
 
 def test_contract_never_raises_price_above_list() -> None:
-    assert unit_price(LIST, [contract("0.50")], TODAY, 1) == LIST
+    assert unit_price(LIST, [contract("0.50")], TODAY, 1, sku="GLV-1") == LIST
 
 
 # --- Money ------------------------------------------------------------------
@@ -159,3 +159,12 @@ def test_sales_rep_limited_to_assigned_customers() -> None:
 
 def test_admin_may_act_for_any_customer() -> None:
     assert can_act_for(Actor("admin", frozenset()), "C999")
+
+
+def test_contract_for_another_sku_is_ignored() -> None:
+    other = PriceContract("TIS-9", D("0.01"), date(2026, 1, 1), date(2026, 12, 31), 0)
+    assert unit_price(LIST, [other], TODAY, 100, sku="GLV-1") == LIST
+
+
+def test_contract_for_same_sku_applies() -> None:
+    assert unit_price(LIST, [contract("0.10")], TODAY, 100, sku="GLV-1") == D("0.10")

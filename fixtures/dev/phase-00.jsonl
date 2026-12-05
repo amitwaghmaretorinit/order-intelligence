@@ -24,4 +24,4 @@
 {"id": "d-pm-1", "phase": 0, "kind": "permission", "input": {"role": "sales_rep", "customer_ids": ["C1", "C2"], "customer_id": "C2"}, "expected": {"value": true}, "tags": []}
 {"id": "d-pm-2", "phase": 0, "kind": "permission", "input": {"role": "customer_user", "customer_ids": [], "customer_id": "C1"}, "expected": {"value": false}, "tags": []}
 {"id": "d-pm-3", "phase": 0, "kind": "permission", "input": {"role": "admin", "customer_ids": [], "customer_id": "C7"}, "expected": {"value": true}, "tags": []}
-{"id": "d-ds-1", "phase": 0, "kind": "dataset_hash", "input": {"seed": 7, "scale": "small"}, "expected": {"value": "bf3743cf52ceab8d966bb7b53a7eb8ac83a8712af7b6c8f1fb87fddce5690231"}, "tags": ["determinism"]}
+{"id": "d-ds-1", "phase": 0, "kind": "dataset_hash", "input": {"seed": 7, "scale": "small"}, "expected": {"value": "257deedc7d9c1ce30f7d067e6a1e55d5379153a89316bca3fdba98012056e2b7"}, "tags": ["determinism"]}

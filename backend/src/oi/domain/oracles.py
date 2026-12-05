@@ -40,13 +40,19 @@ class PriceContract:
 
 
 def unit_price(
-    list_price: Decimal, contracts: Iterable[PriceContract], on: date, qty_base: int
+    list_price: Decimal,
+    contracts: Iterable[PriceContract],
+    on: date,
+    qty_base: int,
+    *,
+    sku: str,
 ) -> Decimal:
-    """Price per base unit: the lowest applicable contract price, never above list price."""
+    """Price per base unit of `sku`: the lowest applicable contract price for that SKU,
+    never above list price. Contracts for other SKUs are ignored."""
     applicable = [
         c.unit_price
         for c in contracts
-        if c.valid_from <= on <= c.valid_to and qty_base >= c.min_qty_base
+        if c.sku == sku and c.valid_from <= on <= c.valid_to and qty_base >= c.min_qty_base
     ]
     return min([list_price, *applicable])
 

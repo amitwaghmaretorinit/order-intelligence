@@ -144,6 +144,7 @@ def test_order_lines_priced_by_oracles(ds: Dataset) -> None:
             contracts[(order["customer_id"], line["sku"])],
             order["order_date"],
             qty_base,
+            sku=line["sku"],
         )
         assert line["qty_base"] == qty_base
         assert line["unit_price"] == price
@@ -177,3 +178,20 @@ def test_foreign_keys_resolve(ds: Dataset) -> None:
     assert {r["sku"] for r in t["order_lines"]} <= skus
     assert {o["customer_id"] for o in t["orders"]} <= customers
     assert all(addresses[o["delivery_address_id"]] == o["customer_id"] for o in t["orders"])
+
+
+def test_compatible_substitutes_match_product_variant_and_colour(ds: Dataset) -> None:
+    products = {p["sku"]: p for p in ds.tables["products"]}
+
+    def spec(sku: str) -> tuple[object, ...]:
+        p = products[sku]
+        variant = p["attributes"]["variant"]
+        base = p["name"].removesuffix(f" {variant}")
+        return (p["category_id"], base, variant, p["attributes"].get("color"))
+
+    compatible = [s for s in ds.tables["substitutes"] if s["compatible"]]
+    mismatched = [s for s in compatible if spec(s["sku"]) != spec(s["substitute_sku"])]
+    assert mismatched == []
+    assert all(
+        s["sku"].rsplit("-", 1)[0] != s["substitute_sku"].rsplit("-", 1)[0] for s in compatible
+    )

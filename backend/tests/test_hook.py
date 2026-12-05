@@ -10,8 +10,13 @@ HOOK = REPO_ROOT / ".claude" / "hooks" / "block-heldout.py"
 
 
 def run_hook(payload: dict[str, object]) -> subprocess.CompletedProcess[str]:
-    return subprocess.run([sys.executable, str(HOOK)], input=json.dumps(payload),
-                          capture_output=True, text=True, check=False)
+    return subprocess.run(
+        [sys.executable, str(HOOK)],
+        input=json.dumps(payload),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
 
 
 @pytest.mark.parametrize("tool", ["Edit", "Write", "MultiEdit"])
@@ -23,8 +28,9 @@ def test_blocks_writes_to_heldout_fixtures(tool: str) -> None:
 
 
 def test_blocks_notebook_edit_on_heldout() -> None:
-    result = run_hook({"tool_name": "NotebookEdit",
-                       "tool_input": {"notebook_path": "fixtures/heldout/x.ipynb"}})
+    result = run_hook(
+        {"tool_name": "NotebookEdit", "tool_input": {"notebook_path": "fixtures/heldout/x.ipynb"}}
+    )
     assert result.returncode == 2
 
 
@@ -39,6 +45,7 @@ def test_allows_similarly_named_paths() -> None:
 
 
 def test_malformed_input_does_not_block() -> None:
-    result = subprocess.run([sys.executable, str(HOOK)], input="not json",
-                            capture_output=True, text=True, check=False)
+    result = subprocess.run(
+        [sys.executable, str(HOOK)], input="not json", capture_output=True, text=True, check=False
+    )
     assert result.returncode == 0
