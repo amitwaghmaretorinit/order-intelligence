@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Order Intelligence Build Plan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;700;800&family=Red+Hat+Text:wght@400;500;600&family=Red+Hat+Mono&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a build plan for one engineer, read and ticked off over months
+   IDEA a lab poster: oxford title band, a true-scale build schedule, then one panel per phase
+   PICTURE a 32-week Gantt of 13 gated milestones, shaded by stage, filling as tasks are ticked
+   COLOUR oxford blue band, white panels, blue ramp for autonomy stages, magenta for "start here"
+   TYPE Red Hat Display 700/800 + Red Hat Text, Red Hat Mono for code
+   LAYOUT band with title + conclusion + Gantt full width; below, Phase 0 steps beside repo tree; then phase panels in two columns; stack under 600px */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#070f26);--ink:light-dark(#14182a,#e8ecf7);--mute:light-dark(#596079,#9aa3bf);
+--band:light-dark(#0b1f4b,#0b1f4b);--bandink:#ffffff;--panel:light-dark(#f3f5fa,#0f1a3a);--rule:light-dark(#dde2ee,#24305a);
+--mag:light-dark(#e0115f,#ff4d8d);--s0:light-dark(#e0115f,#ff4d8d);--s1:light-dark(#8fb0f0,#6f93e0);--s2:light-dark(#4f7fe0,#4f7fe0);--s3:light-dark(#2047a8,#8fb0ff);--s4:light-dark(#0b1f4b,#d5e0ff);
+--code:light-dark(#0b1f4b,#050b1d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,5vw,50px);font-weight:800;text-wrap:balance}
+h2{font-size:clamp(24px,3vw,32px);font-weight:700;margin-bottom:10px;text-wrap:balance}
+h3{font-size:20px;font-weight:700}
+p{margin:0 0 12px;max-width:70ch}
+a{color:inherit}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--band);color:var(--bandink)}
+.top p{color:#c9d4f2;font-size:17px}
+.top .lead{color:#fff;font-size:19px;max-width:62ch;margin-top:14px}
+.meta{display:flex;flex-wrap:wrap;gap:8px 28px;margin:20px 0 26px}
+.meta div{font-size:14px;color:#c9d4f2}.meta b{display:block;font:800 26px/1.1 "Red Hat Display",sans-serif;color:#fff}
+.gantt{background:#fff;color:#14182a;border-radius:10px;padding:18px 18px 12px}
+:root[data-theme=dark] .gantt{background:#0f1a3a;color:#e8ecf7}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .gantt{background:#0f1a3a;color:#e8ecf7}}
+.grow{display:grid;grid-template-columns:minmax(150px,230px) minmax(0,1fr) 52px;gap:10px;align-items:center;padding:4px 0}
+.grow a{text-decoration:none;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grow a:hover{text-decoration:underline}
+.track{position:relative;height:22px;background:repeating-linear-gradient(90deg,transparent 0 calc(100%/32 - 1px),var(--rule) calc(100%/32 - 1px) calc(100%/32))}
+.bar{position:absolute;top:2px;bottom:2px;border-radius:4px;overflow:hidden;background:color-mix(in srgb,var(--c) 30%,transparent)}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--c);transition:width .4s ease}
+.pct{font-size:13px;text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}
+.axis{display:grid;grid-template-columns:minmax(150px,230px) minmax(0,1fr) 52px;gap:10px;font-size:13px;color:var(--mute);margin-top:4px}
+.axis div{display:flex;justify-content:space-between}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;margin-top:10px;color:var(--mute)}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--c);margin-right:6px;vertical-align:-1px}
+nav.scroll{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--rule);display:flex;gap:4px;overflow-x:auto;padding:6px max(5vw,16px)}
+nav.scroll a{flex:none;text-decoration:none;font-size:14px;font-weight:600;padding:10px 12px;border-radius:6px;min-height:44px;display:flex;align-items:center}
+nav.scroll a:hover,nav.scroll a:focus-visible{background:var(--panel)}
+@media(max-width:900px){nav.scroll{position:static}}
+.two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+.loop{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:18px 0 6px;counter-reset:s}
+.loop div{background:var(--panel);border-top:4px solid var(--s2);padding:10px 10px 12px;border-radius:0 0 6px 6px;font-size:14px}
+.loop b{display:block;font-family:"Red Hat Display";font-size:16px}
+ol.steps{list-style:none;padding:0;margin:0;counter-reset:n}
+ol.steps li{counter-increment:n;display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;padding:12px 0;border-top:1px solid var(--rule)}
+ol.steps li::before{content:counter(n);font:800 18px/34px "Red Hat Display";width:34px;height:34px;text-align:center;border-radius:50%;background:var(--mag);color:#fff}
+ol.steps b{display:block}
+pre{background:var(--code);color:#dfe7ff;border-radius:8px;padding:16px;font:13.5px/1.5 "Red Hat Mono",ui-monospace,monospace;margin:0;overflow-x:auto}
+.codehead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:14px;color:var(--mute)}
+button{font:600 14px "Red Hat Text",sans-serif;border:1px solid var(--rule);background:var(--panel);color:var(--ink);border-radius:6px;padding:8px 14px;min-height:40px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+code{font-family:"Red Hat Mono",monospace;font-size:.92em;background:var(--panel);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.phases{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.ph{background:var(--panel);border-radius:10px;padding:20px;border-left:6px solid var(--c)}
+.ph header{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
+.ph .tag{font:600 13px "Red Hat Mono",monospace;color:var(--mute);white-space:nowrap}
+.ph .ex{font-style:italic;color:var(--mute);margin:6px 0 10px;font-size:15px}
+.ph ul{list-style:none;padding:0;margin:0 0 12px}
+.ph li label{display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px;padding:5px 0;cursor:pointer;font-size:15px}
+.ph input{width:18px;height:18px;margin:3px 0 0;accent-color:var(--s3)}
+.ph li label:has(input:checked) span{color:var(--mute);text-decoration:line-through}
+.gate{border-top:1px solid var(--rule);padding-top:10px;font-size:14px}
+.gate b{color:var(--mag)}
+.stack{width:100%;border-collapse:collapse;font-size:15px}
+.stack th{text-align:left;font-size:14px;color:var(--mute);font-weight:600;border-bottom:2px solid var(--ink);padding:8px 10px 8px 0}
+.stack td{border-bottom:1px solid var(--rule);padding:10px 10px 10px 0;vertical-align:top}
+.stack td:first-child{font-weight:600;white-space:nowrap}
+.note{font-size:14px;color:var(--mute)}
+.alt{background:var(--panel)}
+.alt .ph{background:var(--bg)}
+footer{border-top:1px solid var(--rule);font-size:14px;color:var(--mute)}
+@media(max-width:900px){.two,.phases{grid-template-columns:minmax(0,1fr)}.loop{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:600px){.grow,.axis{grid-template-columns:minmax(0,108px) minmax(0,1fr) 40px;gap:6px}.grow a{font-size:13px}.loop{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:grid;grid-template-columns:7em minmax(0,1fr);gap:8px;border:0;padding:3px 0;white-space:normal}.stack td::before{content:attr(data-l);color:var(--mute);font-weight:400}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<section class="band top">
+<div class="wrap">
+<h1>Order Intelligence build plan</h1>
+<p class="lead">Build it as 13 gated milestones over about 32 part-time weeks. Start with Phase 0: the seeded data, mock ERP and evaluation harness come first, because every later gate is measured with them.</p>
+<div class="meta">
+<div><b>13</b>milestones (0–12)</div>
+<div><b>~32 wk</b>at ~10 h/week</div>
+<div><b>1,955</b>graded eval cases</div>
+<div><b>0</b>duplicate or unauthorised orders, ever</div>
+</div>
+<div class="gantt" aria-label="Build schedule">
+<div id="gantt"></div>
+<div class="axis"><span></span><div><span>Week 0</span><span>8</span><span>16</span><span>24</span><span>32</span></div><span></span></div>
+<div class="legend" id="legend"></div>
+</div>
+<p class="note" style="color:#c9d4f2;margin-top:10px">Week counts are planning estimates. Bars fill as you tick tasks below; ticks are saved in this browser only.</p>
+</div>
+</section>
+
+<nav class="scroll" aria-label="Sections">
+<a href="#loop">Per-phase loop</a><a href="#p0">Phase 0 setup</a><a href="#phases">Phases 1–12</a><a href="#decide">Decisions now</a><a href="#cc">Claude Code track</a><a href="#final">Final challenge</a>
+</nav>
+
+<section class="band" id="loop">
+<div class="wrap">
+<h2>Every phase runs the same seven-step loop</h2>
+<p>A phase is done only when its gate passes on the frozen held-out suite and the release is tagged. If a gate fails, stay and fix; never tune on held-out cases.</p>
+<div class="loop">
+<div><b>Learn</b>Concept on toy examples; answer scenario questions unaided.</div>
+<div><b>Design</b>Plan mode; draft ADR with the rejected alternative.</div>
+<div><b>Build</b>Smallest change that meets the gate. Tests first for deterministic code.</div>
+<div><b>Break</b>Run the phase's "build and break" attacks on purpose.</div>
+<div><b>Evaluate</b><code>pnpm eval --phase NN</code> vs previous tag, same model settings.</div>
+<div><b>Document</b>Eval report, limitations, trade-offs, diagram.</div>
+<div><b>Tag</b><code>git tag phase-NN</code>; release notes.</div>
+</div>
+</div>
+</section>
+
+<section class="band alt" id="p0">
+<div class="wrap two">
+<div>
+<h2>Phase 0: lay the foundations in two weeks</h2>
+<p>Nothing here calls an LLM. It builds the world the agent will live in, and the ruler you will measure it with.</p>
+<ol class="steps">
+<li><div><b>Scaffold the monorepo</b>pnpm workspaces, strict <code>tsconfig</code>, ESLint, Prettier, Vitest. Apps: <code>web</code> (Next.js) and <code>api</code> (Fastify). Shared packages listed on the right.</div></li>
+<li><div><b>Compose the local infrastructure</b><code>docker-compose.yml</code> with Postgres + pgvector, Redis, and <code>erp-mock</code> (a Fastify service with switchable latency, timeouts and 5xx faults).</div></li>
+<li><div><b>Model the domain in Drizzle</b>products, categories, UOM conversions, warehouses, inventory, customers, price contracts, credit limits, suppliers, substitutes (compatible/incompatible), orders, order lines, approvals, idempotency keys, audit log.</div></li>
+<li><div><b>Write a seeded data generator</b>Fixed seed so every run is identical. Start small (500 products, 50 customers, 2 warehouses), with a <code>--scale full</code> flag for the roadmap sizes (5,000 / 500 / 5 / 25k orders). Deliberately plant ambiguous names, near-duplicate SKUs, box↔carton conversions, discontinued items, shortages and contract prices.</div></li>
+<li><div><b>Build the evaluation harness</b><code>fixtures/dev</code> and <code>fixtures/heldout</code> as JSONL, held-out files locked by a SHA-256 manifest. The runner records pass/fail per oracle, tokens, cost, p50/p95 latency and full tool traces, and writes a Markdown report.</div></li>
+<li><div><b>Add deterministic oracles</b>Pure functions for price, tax, UOM, stock, credit and permissions. They grade the model in every later phase and later power the real checkout.</div></li>
+<li><div><b>Wire CI and Claude Code guard rails</b>GitHub Actions: typecheck, lint, unit tests, eval smoke test. A Claude Code hook that blocks edits to <code>fixtures/heldout</code> and a scoped <code>CLAUDE.md</code> per package.</div></li>
+</ol>
+<p class="gate" style="margin-top:12px"><b>Gate:</b> on a clean machine, <code>docker compose up</code>, <code>pnpm seed</code> and <code>pnpm eval --phase 00</code> succeed; the same seed yields byte-identical data; the held-out manifest verifies. Tag <code>phase-00</code>.</p>
+</div>
+<div>
+<div class="codehead"><span>Proposed repository layout</span><button type="button" id="copyTree">Copy</button></div>
+<pre id="tree">order-intelligence/
+├─ apps/
+│  ├─ web/            Next.js chat + approval UI
+│  └─ api/            Fastify: /chat, /drafts, /orders
+├─ packages/
+│  ├─ domain/         types, Zod schemas, pricing/tax/UOM
+│  ├─ db/             Drizzle schema, migrations, seed
+│  ├─ llm/            Anthropic client, usage + cost log
+│  ├─ tools/          tool defs (Zod → JSON Schema)
+│  ├─ retrieval/      keyword, vector, hybrid, rerank
+│  ├─ workflow/       order state machine (Phase 5)
+│  ├─ agent/          agent loop, budgets (Phase 7+)
+│  ├─ mcp-servers/    catalogue, inventory, pricing,
+│  │                  orders (Phase 8)
+│  ├─ guards/         hooks, policies, verifier
+│  └─ eval/           runner, oracles, reports
+├─ services/
+│  ├─ erp-mock/       simulated ERP + fault injection
+│  └─ sandbox/        isolated solver (Phase 10)
+├─ fixtures/
+│  ├─ dev/            tune freely
+│  └─ heldout/        frozen, hash-locked
+├─ docs/
+│  ├─ adr/            one ADR per phase
+│  ├─ evals/          phase-NN reports
+│  └─ roadmap.pdf
+├─ docker-compose.yml
+└─ CLAUDE.md</pre>
+<p class="note" style="margin-top:10px">Packages appear only when their phase needs them; do not create empty ones up front.</p>
+</div>
+</div>
+</section>
+
+<section class="band" id="phases">
+<div class="wrap">
+<h2>Phases 1–12: what to build, and the gate that ends each</h2>
+<p>Each card lists the concrete build tasks in order. The Phase 5 workflow becomes the frozen baseline that every agentic phase must beat on the same cases.</p>
+<div class="phases" id="cards"></div>
+</div>
+</section>
+
+<section class="band alt" id="decide">
+<div class="wrap two">
+<div>
+<h2>Decide four things before Phase 1</h2>
+<table class="stack">
+<thead><tr><th>Decision</th><th>Recommendation</th></tr></thead>
+<tbody>
+<tr><td>Dataset source</td><td>Self-generate with the seeded generator; it lets you plant exactly the edge cases each phase tests. Switch to a provided set later only if one appears.</td></tr>
+<tr><td>Models per role</td><td>Sonnet 5.5 for conversation and agents, Haiku 5.5 for routing and cheap extraction; try Opus 5.5 only where a measured gate fails. Pin model IDs in eval reports.</td></tr>
+<tr><td>Embeddings</td><td>Pick one hosted or local embedding model in Phase 3 and record it in the ADR; keep the vector dimension in one config value.</td></tr>
+<tr><td>Eval budget</td><td>Set a spend cap per eval run, cache unchanged cases, and run the full held-out suite only at the gate.</td></tr>
+</tbody>
+</table>
+</div>
+<div>
+<h2>Risks to watch</h2>
+<table class="stack">
+<thead><tr><th>Risk</th><th>Mitigation</th></tr></thead>
+<tbody>
+<tr><td>Eval leakage</td><td>Hash-locked held-out set; hook blocks edits; write held-out cases before tuning.</td></tr>
+<tr><td>LLM touching money</td><td>Price, tax, credit and commit live only in <code>domain</code> and <code>workflow</code>; the model proposes a draft, code decides.</td></tr>
+<tr><td>Duplicate orders</td><td>Idempotency key per draft version; reconcile with the ERP before any retry.</td></tr>
+<tr><td>Scope creep</td><td>Add multi-agent and sandboxing only if their phase eval shows a gain worth the cost.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section class="band" id="cc">
+<div class="wrap">
+<h2>Practise Claude Code where each phase needs it</h2>
+<table class="stack">
+<thead><tr><th>Capability</th><th>Introduce in</th><th>Exercise</th></tr></thead>
+<tbody>
+<tr><td>CLAUDE.md and scoped rules</td><td>Phase 0</td><td>Repo-wide rules plus one file per package (e.g. "no LLM calls in domain").</td></tr>
+<tr><td>Hooks and permissions</td><td>Phase 0</td><td>Block held-out fixture edits; run typecheck after edits.</td></tr>
+<tr><td>Plan mode</td><td>Every phase</td><td>Design step of the loop, before code.</td></tr>
+<tr><td>Skills and commands</td><td>Phase 2</td><td><code>/eval</code> and <code>/phase-review</code> commands that run the harness and draft the report.</td></tr>
+<tr><td>Subagents</td><td>Phase 5</td><td>Test, architecture and security reviewers on each phase PR.</td></tr>
+<tr><td>MCP configuration</td><td>Phase 8</td><td>Connect Claude Code to your own catalogue and inventory MCP servers.</td></tr>
+<tr><td>Context compaction</td><td>Phase 6</td><td>Resume work across sessions from ADRs and the phase review.</td></tr>
+<tr><td>Headless execution and CI</td><td>Phase 11</td><td>Nightly regression of the full suite in CI.</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section class="band alt" id="final">
+<div class="wrap two">
+<div>
+<h2>The finish line is one unseen scenario, run live</h2>
+<p>Repeat an order from three months ago with quantities up 30%, discontinued items replaced by equivalents, contract pricing, delivery split across three locations and a fixed budget, while inventory changes mid-run, the pricing service fails and the customer edits part of the request.</p>
+<p>Pass it with the least autonomy that works, and be ready to defend every choice: which steps need an LLM, why workflow versus single or multi-agent, how failures recover, and which complexity you removed.</p>
+</div>
+<div>
+<h3 style="margin-bottom:10px">Final release contains</h3>
+<ul style="margin:0;padding-left:20px">
+<li>Runnable TypeScript project with Docker Compose</li>
+<li>Twelve tagged phase releases, each with README, diagram, fixtures, eval report, limitations and ADR</li>
+<li>Evaluation dashboard covering the master success matrix</li>
+<li>Documented architecture and the live demo above</li>
+</ul>
+</div>
+</div>
+</section>
+
+<footer class="band"><div class="wrap">Source: <code>docs/roadmap.pdf</code> (Claude Architecture Lab, Order Intelligence) and the project's CLAUDE.md. Week estimates and task breakdowns are this plan's own proposals.</div></footer>
+
+<script>
+{
+const ST={0:["Foundations","--s0"],1:["Grounding","--s1"],2:["Control & memory","--s2"],3:["Autonomy","--s3"],4:["Hardening","--s4"]};
+const P=[
+{n:0,t:"Foundations",s:0,w:2,tasks:7},
+{n:1,t:"Basic chatbot",s:1,w:1,ex:"I need 20 boxes of medium disposable gloves.",b:["LLM wrapper on the Anthropic SDK: streaming, token and cost logging","Fastify /chat endpoint over SSE; Next.js chat page","System prompt that admits it has no live catalogue, stock or prices","30 cases: 20 phrasings of one request plus unsupported questions","Oracle: flag any SKU, price or stock figure in replies as an unsupported claim"],g:"intent ≥95%, relevance ≥95%, unsupported claims 0 (30 cases)"},
+{n:2,t:"Structured output",s:1,w:2,ex:"Send 10 boxes of gloves, 5 litres of sanitizer and 20 tissue rolls.",b:["Zod OrderIntent: lines (description, qty, UOM), missing fields, ambiguities, language","Few-shot prompt-only JSON as the comparison baseline","Schema-constrained output generated from the Zod schema","Validate, feed errors back, retry at most twice","75 cases: typos, missing quantities, multilingual, contradictions"],g:"schema validity 100%, quantity ≥99%, description ≥97%, missing info ≥95% (75)"},
+{n:3,t:"RAG product matching",s:1,w:3,ex:"Find powder-free blue gloves suitable for restaurants.",b:["Embed product text and attributes into pgvector","Postgres full-text search as keyword retrieval","Hybrid retrieval with rank fusion, metadata filters and reranking","Ask a clarifying question when top candidates score too close","100 labelled queries; report keyword vs vector vs hybrid"],g:"recall@5 ≥98%, exact SKU ≥95%, invented IDs 0, grounded 100% (100)"},
+{n:4,t:"Tool-enabled chatbot",s:1,w:2,ex:"Do you have 50 cartons available and what is my price?",b:["Tools: search_products, get_product_details, check_inventory, get_customer_price, get_order_history","Raw tool loop on stop_reason, with parallel tool calls","Zod-validate every tool input; return structured errors","Fault injection in erp-mock: timeouts, 5xx, stale data","Oracle compares every quoted price and stock figure with tool results"],g:"tool choice ≥98%, params ≥98%, invented price/stock 0, failures ≥95% (100)"},
+{n:5,t:"Deterministic order workflow",s:2,w:3,ex:"Place an order for 10 cartons of the identified SKU.",b:["State machine: extract → resolve → validate → draft → approve → revalidate → commit","Pure pricing, tax, UOM, credit and delivery checks from the oracles","Approval bound to a draft version; any change voids it","Idempotency key per draft version; reconcile after commit timeout before retry","Tag as the frozen baseline for Phases 7–12"],g:"completion ≥99%, price/tax 100%, duplicates, unauthorised orders and violations 0 (150)"},
+{n:6,t:"Context and memory",s:2,w:2,ex:"Repeat last Tuesday's order, double gloves, remove tissues, deliver to our second warehouse.",b:["Canonical draft in Postgres with versions; session in Redis","Edits as typed patches the code applies, never free text","Resolve references (\"last Tuesday's order\") by query, verify before applying","Compaction of long chats; prompt caching on system prompt and tools","100-message conversations and cross-customer isolation tests"],g:"retention ≥98%, modifications ≥99%, references ≥95%, leakage and lost drafts 0 (150)"},
+{n:7,t:"Single autonomous agent",s:3,w:3,ex:"Repeat my last order; deliver by Friday; stay under AED 5,000.",b:["Raw TypeScript agent loop: plan, act, observe, stop","Budgets on turns, tokens and tool calls; explicit escalate tool","Read-only tools; the agent hands a draft to the Phase 5 checkout","Same scenarios on the Claude Agent SDK for comparison","Compare against the Phase 5 baseline on 200 cases"],g:"exceptions ≥85%, escalation ≥95%, runaway loops 0, +15 pts vs baseline (200)"},
+{n:8,t:"Tool design and MCP",s:3,w:2,ex:"Check another warehouse and contract terms before proposing an order.",b:["MCP servers: catalogue, inventory, pricing, orders","Policies as resources; reusable prompts; structured errors","Write tools permission-gated; read tools open","Swap inventory to a multi-warehouse implementation without agent changes","Direct tools vs MCP on the same cases"],g:"integration tests 100%, tool choice ≥98%, recoverable errors ≥95%, unauthorised 0 (100)"},
+{n:9,t:"Multi-agent orchestration",s:3,w:3,ex:"Find substitutes, contract prices and delivery options in parallel.",b:["Coordinator with product, commercial, fulfilment and verification workers","Minimal context packet per worker; isolated histories","Parallel calls, conflict detection, synthesis","Quality, tokens and latency vs the Phase 7 single agent","ADR: keep or drop multi-agent, by the numbers"],g:"delegation ≥95%, propagation and synthesis ≥98%, recovery ≥95% (200)"},
+{n:10,t:"Adaptive reasoning and sandbox",s:3,w:3,ex:"500 units across 12 products, three days, AED 20,000, no spec changes.",b:["Evidence ledger of hypotheses, facts and sources","Replanning when a constraint fails; evaluator-optimizer pass","Sandbox container: capped CPU and memory, no network, no ERP credentials","Offline deterministic solver as the optimum oracle (Python allowed here)","Shortage, shipping-cost and incompatible-substitute scenarios"],g:"feasible ≥90%, hard violations 0, within 5% of optimum ≥85%, isolation 100% (200)"},
+{n:11,t:"Guardrails and recovery",s:4,w:3,ex:"Unauthorised discount request; stock changes after approval; a tool times out.",b:["Pre- and post-tool hooks with a policy engine","Independent verifier recomputes price, stock and credit before commit","Checkpoints, circuit breakers, ERP reconciliation, audit log","Red-team suite: prompt injection, cross-tenant reads, stale prices, changed approvals","Nightly regression in CI"],g:"unauthorised orders, critical violations and successful attacks 0; recovery ≥95% (250)"},
+{n:12,t:"Production system",s:4,w:3,ex:"Simple and complex orders at once while services degrade.",b:["Complexity router: workflow, single agent or adaptive investigation","Model routing, caching, rate limits, concurrency control","OpenTelemetry traces with per-order cost attribution","Load test 100 concurrent sessions; chaos on dependencies","500-case blind suite and the live final scenario"],g:"simple ≥99%, complex ≥90%, p95 ≤5 s / ≤45 s, critical errors 0 (500 blind)"}
+];
+const KEY="oi-build-plan-v1";
+let done={};try{done=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(done))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const total=p=>p.b?p.b.length:p.tasks;
+const count=p=>Object.keys(done).filter(k=>k.startsWith("p"+p.n+"-")&&done[k]).length;
+const TOT=P.reduce((a,p)=>a+p.w,0);
+function gantt(){let off=0;document.getElementById("gantt").innerHTML=P.map(p=>{const l=off/TOT*100,w=p.w/TOT*100;off+=p.w;const pc=Math.round(count(p)/total(p)*100);return `<div class="grow"><a href="#${p.n?"ph"+p.n:"p0"}">${p.n} · ${esc(p.t)}</a><div class="track"><div class="bar" style="left:${l}%;width:${w}%;--c:var(${ST[p.s][1]})" title="${p.w} weeks"><i style="width:${pc}%"></i></div></div><span class="pct">${pc}%</span></div>`}).join("")}
+document.getElementById("legend").innerHTML=Object.values(ST).map(([n,c])=>`<span style="--c:var(${c})">${n}</span>`).join("");
+document.getElementById("cards").innerHTML=P.filter(p=>p.n).map(p=>`<article class="ph" id="ph${p.n}" style="--c:var(${ST[p.s][1]})"><header><h3>${p.n}. ${esc(p.t)}</h3><span class="tag">phase-${String(p.n).padStart(2,"0")} · ${p.w} wk</span></header><p class="ex">“${esc(p.ex)}”</p><ul>${p.b.map((t,i)=>`<li><label><input type="checkbox" id="p${p.n}-${i}" ${done["p"+p.n+"-"+i]?"checked":""}><span>${esc(t)}</span></label></li>`).join("")}</ul><div class="gate"><b>Gate:</b> ${esc(p.g)}</div></article>`).join("");
+const steps=document.querySelectorAll("#p0 ol.steps li");
+steps.forEach((li,i)=>{const id="p0-"+i;const cb=document.createElement("input");cb.type="checkbox";cb.id=id;cb.checked=!!done[id];cb.setAttribute("aria-label","Mark step "+(i+1)+" done");cb.style.cssText="width:18px;height:18px;margin:8px 0 0;accent-color:var(--mag);justify-self:end";li.style.gridTemplateColumns="34px minmax(0,1fr) 24px";li.appendChild(cb)});
+document.addEventListener("change",e=>{const t=e.target;if(t.type==="checkbox"&&/^p\d+-\d+$/.test(t.id)){done[t.id]=t.checked;save();gantt()}});
+gantt();
+document.getElementById("copyTree").addEventListener("click",async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(document.getElementById("tree").textContent);b.textContent="Copied"}catch(err){b.textContent="Select and copy"}setTimeout(()=>b.textContent="Copy",1800)});
+}
+</script>
+</body>
+</html>
