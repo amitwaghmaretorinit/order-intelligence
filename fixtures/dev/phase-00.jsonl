@@ -1,0 +1,27 @@
+{"id": "d-uom-1", "phase": 0, "kind": "uom", "input": {"qty": 5, "uom": "BOX", "factors": {"EA": 1, "BOX": 200}}, "expected": {"value": 1000}, "tags": []}
+{"id": "d-uom-2", "phase": 0, "kind": "uom", "input": {"qty": 2, "uom": "CTN", "factors": {"EA": 1, "BOX": 50, "CTN": 500}}, "expected": {"value": 1000}, "tags": []}
+{"id": "d-uom-3", "phase": 0, "kind": "uom", "input": {"qty": 7, "uom": "ea", "factors": {"EA": 1, "BOX": 100}}, "expected": {"value": 7}, "tags": []}
+{"id": "d-uom-4", "phase": 0, "kind": "uom", "input": {"qty": 0, "uom": "BOX", "factors": {"EA": 1, "BOX": 100}}, "expected": {"value": "error:ValueError"}, "tags": []}
+{"id": "d-uom-5", "phase": 0, "kind": "uom", "input": {"qty": 3, "uom": "PACK", "factors": {"EA": 1, "BOX": 100}}, "expected": {"value": "error:UnknownUom"}, "tags": []}
+{"id": "d-pr-1", "phase": 0, "kind": "price", "input": {"list_price": "0.2500", "on": "2026-03-01", "qty_base": 100, "contracts": []}, "expected": {"value": "0.25"}, "tags": []}
+{"id": "d-pr-2", "phase": 0, "kind": "price", "input": {"list_price": "4.5000", "on": "2026-07-15", "qty_base": 10, "contracts": [{"unit_price": "3.9000", "valid_from": "2026-01-01", "valid_to": "2026-12-31", "min_qty_base": 0}]}, "expected": {"value": "3.90"}, "tags": []}
+{"id": "d-pr-3", "phase": 0, "kind": "price", "input": {"list_price": "4.5000", "on": "2027-01-01", "qty_base": 10, "contracts": [{"unit_price": "3.9000", "valid_from": "2026-01-01", "valid_to": "2026-12-31", "min_qty_base": 0}]}, "expected": {"value": "4.50"}, "tags": ["expired"]}
+{"id": "d-pr-4", "phase": 0, "kind": "price", "input": {"list_price": "4.5000", "on": "2026-07-15", "qty_base": 999, "contracts": [{"unit_price": "3.9000", "valid_from": "2026-01-01", "valid_to": "2026-12-31", "min_qty_base": 1000}]}, "expected": {"value": "4.50"}, "tags": ["min-qty"]}
+{"id": "d-pr-5", "phase": 0, "kind": "price", "input": {"list_price": "4.5000", "on": "2026-07-15", "qty_base": 500, "contracts": [{"unit_price": "3.9000", "valid_from": "2026-01-01", "valid_to": "2026-12-31", "min_qty_base": 0}, {"unit_price": "3.7000", "valid_from": "2026-01-01", "valid_to": "2026-12-31", "min_qty_base": 500}]}, "expected": {"value": "3.70"}, "tags": []}
+{"id": "d-pr-6", "phase": 0, "kind": "price", "input": {"list_price": "4.5000", "on": "2026-07-31", "qty_base": 10, "contracts": [{"unit_price": "3.9000", "valid_from": "2026-08-01", "valid_to": "2026-12-31", "min_qty_base": 0}]}, "expected": {"value": "4.50"}, "tags": ["not-yet-valid"]}
+{"id": "d-lt-1", "phase": 0, "kind": "line_total", "input": {"unit_price": "0.0875", "qty_base": 2000}, "expected": {"value": "175.00"}, "tags": []}
+{"id": "d-lt-2", "phase": 0, "kind": "line_total", "input": {"unit_price": "3.3333", "qty_base": 3}, "expected": {"value": "10.00"}, "tags": []}
+{"id": "d-lt-3", "phase": 0, "kind": "line_total", "input": {"unit_price": "0.0125", "qty_base": 1}, "expected": {"value": "0.01"}, "tags": []}
+{"id": "d-vat-1", "phase": 0, "kind": "vat", "input": {"amount": "200.00"}, "expected": {"value": "10.00"}, "tags": []}
+{"id": "d-vat-2", "phase": 0, "kind": "vat", "input": {"amount": "0.10"}, "expected": {"value": "0.01"}, "tags": ["half-up"]}
+{"id": "d-vat-3", "phase": 0, "kind": "vat", "input": {"amount": "0.09"}, "expected": {"value": "0.00"}, "tags": []}
+{"id": "d-vat-4", "phase": 0, "kind": "vat", "input": {"amount": "1999.99"}, "expected": {"value": "100.00"}, "tags": []}
+{"id": "d-sf-1", "phase": 0, "kind": "shortfall", "input": {"qty_base": 500, "stock": {"DXB": 300, "AUH": 300}, "warehouse": null}, "expected": {"value": 0}, "tags": []}
+{"id": "d-sf-2", "phase": 0, "kind": "shortfall", "input": {"qty_base": 500, "stock": {"DXB": 300, "AUH": 300}, "warehouse": "DXB"}, "expected": {"value": 200}, "tags": []}
+{"id": "d-sf-3", "phase": 0, "kind": "shortfall", "input": {"qty_base": 10, "stock": {}, "warehouse": null}, "expected": {"value": 10}, "tags": []}
+{"id": "d-cr-1", "phase": 0, "kind": "credit", "input": {"balance": "0", "limit": "25000", "order_total": "25000"}, "expected": {"value": true}, "tags": ["boundary"]}
+{"id": "d-cr-2", "phase": 0, "kind": "credit", "input": {"balance": "24000.50", "limit": "25000", "order_total": "999.51"}, "expected": {"value": false}, "tags": []}
+{"id": "d-pm-1", "phase": 0, "kind": "permission", "input": {"role": "sales_rep", "customer_ids": ["C1", "C2"], "customer_id": "C2"}, "expected": {"value": true}, "tags": []}
+{"id": "d-pm-2", "phase": 0, "kind": "permission", "input": {"role": "customer_user", "customer_ids": [], "customer_id": "C1"}, "expected": {"value": false}, "tags": []}
+{"id": "d-pm-3", "phase": 0, "kind": "permission", "input": {"role": "admin", "customer_ids": [], "customer_id": "C7"}, "expected": {"value": true}, "tags": []}
+{"id": "d-ds-1", "phase": 0, "kind": "dataset_hash", "input": {"seed": 7, "scale": "small"}, "expected": {"value": "bf3743cf52ceab8d966bb7b53a7eb8ac83a8712af7b6c8f1fb87fddce5690231"}, "tags": ["determinism"]}

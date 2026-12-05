@@ -14,8 +14,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--version", action="store_true", help="print version and exit")
     sub = parser.add_subparsers(dest="command", metavar="COMMAND")
     from oi.data import commands as data_commands
+    from oi.eval import commands as eval_commands
 
     data_commands.register(sub)
+    eval_commands.register(sub)
     return parser
 
 
