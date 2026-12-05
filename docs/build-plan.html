@@ -123,7 +123,7 @@ footer{border-top:1px solid var(--rule);font-size:14px;color:var(--mute)}
 <div><b>Design</b>Plan mode; draft ADR with the rejected alternative.</div>
 <div><b>Build</b>Smallest change that meets the gate. Tests first for deterministic code.</div>
 <div><b>Break</b>Run the phase's "build and break" attacks on purpose.</div>
-<div><b>Evaluate</b><code>pnpm eval --phase NN</code> vs previous tag, same model settings.</div>
+<div><b>Evaluate</b><code>uv run oi eval --phase NN</code> vs previous tag, same model settings.</div>
 <div><b>Document</b>Eval report, limitations, trade-offs, diagram.</div>
 <div><b>Tag</b><code>git tag phase-NN</code>; release notes.</div>
 </div>
@@ -136,47 +136,50 @@ footer{border-top:1px solid var(--rule);font-size:14px;color:var(--mute)}
 <h2>Phase 0: lay the foundations in two weeks</h2>
 <p>Nothing here calls an LLM. It builds the world the agent will live in, and the ruler you will measure it with.</p>
 <ol class="steps">
-<li><div><b>Scaffold the monorepo</b>pnpm workspaces, strict <code>tsconfig</code>, ESLint, Prettier, Vitest. Apps: <code>web</code> (Next.js) and <code>api</code> (Fastify). Shared packages listed on the right.</div></li>
-<li><div><b>Compose the local infrastructure</b><code>docker-compose.yml</code> with Postgres + pgvector, Redis, and <code>erp-mock</code> (a Fastify service with switchable latency, timeouts and 5xx faults).</div></li>
-<li><div><b>Model the domain in Drizzle</b>products, categories, UOM conversions, warehouses, inventory, customers, price contracts, credit limits, suppliers, substitutes (compatible/incompatible), orders, order lines, approvals, idempotency keys, audit log.</div></li>
+<li><div><b>Scaffold the repo</b><code>backend/</code> as a uv project (Python 3.12+, FastAPI, Ruff, mypy strict, pytest) with an <code>oi</code> command-line entry point; <code>web/</code> as a Next.js + TypeScript app on pnpm. Modules listed on the right.</div></li>
+<li><div><b>Compose the local infrastructure</b><code>docker-compose.yml</code> with Postgres + pgvector, Redis, and <code>erp-mock</code> (a FastAPI service with switchable latency, timeouts and 5xx faults).</div></li>
+<li><div><b>Model the domain in SQLAlchemy + Alembic</b>products, categories, UOM conversions, warehouses, inventory, customers, price contracts, credit limits, suppliers, substitutes (compatible/incompatible), orders, order lines, approvals, idempotency keys, audit log.</div></li>
 <li><div><b>Write a seeded data generator</b>Fixed seed so every run is identical. Start small (500 products, 50 customers, 2 warehouses), with a <code>--scale full</code> flag for the roadmap sizes (5,000 / 500 / 5 / 25k orders). Deliberately plant ambiguous names, near-duplicate SKUs, box↔carton conversions, discontinued items, shortages and contract prices.</div></li>
 <li><div><b>Build the evaluation harness</b><code>fixtures/dev</code> and <code>fixtures/heldout</code> as JSONL, held-out files locked by a SHA-256 manifest. The runner records pass/fail per oracle, tokens, cost, p50/p95 latency and full tool traces, and writes a Markdown report.</div></li>
 <li><div><b>Add deterministic oracles</b>Pure functions for price, tax, UOM, stock, credit and permissions. They grade the model in every later phase and later power the real checkout.</div></li>
-<li><div><b>Wire CI and Claude Code guard rails</b>GitHub Actions: typecheck, lint, unit tests, eval smoke test. A Claude Code hook that blocks edits to <code>fixtures/heldout</code> and a scoped <code>CLAUDE.md</code> per package.</div></li>
+<li><div><b>Wire CI and Claude Code guard rails</b>GitHub Actions: Ruff, mypy, pytest, frontend typecheck, eval smoke test. A Claude Code hook that blocks edits to <code>fixtures/heldout</code> and a scoped <code>CLAUDE.md</code> per area (<code>backend/</code>, <code>web/</code>).</div></li>
 </ol>
-<p class="gate" style="margin-top:12px"><b>Gate:</b> on a clean machine, <code>docker compose up</code>, <code>pnpm seed</code> and <code>pnpm eval --phase 00</code> succeed; the same seed yields byte-identical data; the held-out manifest verifies. Tag <code>phase-00</code>.</p>
+<p class="gate" style="margin-top:12px"><b>Gate:</b> on a clean machine, <code>docker compose up</code>, <code>uv run oi seed</code> and <code>uv run oi eval --phase 00</code> succeed; the same seed yields byte-identical data; the held-out manifest verifies. Tag <code>phase-00</code>.</p>
 </div>
 <div>
 <div class="codehead"><span>Proposed repository layout</span><button type="button" id="copyTree">Copy</button></div>
 <pre id="tree">order-intelligence/
-├─ apps/
-│  ├─ web/            Next.js chat + approval UI
-│  └─ api/            Fastify: /chat, /drafts, /orders
-├─ packages/
-│  ├─ domain/         types, Zod schemas, pricing/tax/UOM
-│  ├─ db/             Drizzle schema, migrations, seed
-│  ├─ llm/            Anthropic client, usage + cost log
-│  ├─ tools/          tool defs (Zod → JSON Schema)
-│  ├─ retrieval/      keyword, vector, hybrid, rerank
-│  ├─ workflow/       order state machine (Phase 5)
-│  ├─ agent/          agent loop, budgets (Phase 7+)
-│  ├─ mcp-servers/    catalogue, inventory, pricing,
-│  │                  orders (Phase 8)
-│  ├─ guards/         hooks, policies, verifier
-│  └─ eval/           runner, oracles, reports
+├─ backend/              Python 3.12+, uv project
+│  ├─ pyproject.toml
+│  ├─ src/oi/
+│  │  ├─ api/            FastAPI: /chat, /drafts, /orders
+│  │  ├─ domain/         Pydantic models, pricing/tax/UOM
+│  │  ├─ db/             SQLAlchemy models, seed
+│  │  ├─ llm/            Anthropic client, usage + cost log
+│  │  ├─ tools/          tool defs (Pydantic → JSON Schema)
+│  │  ├─ retrieval/      keyword, vector, hybrid, rerank
+│  │  ├─ workflow/       order state machine (Phase 5)
+│  │  ├─ agent/          agent loop, budgets (Phase 7+)
+│  │  ├─ mcp_servers/    catalogue, inventory, pricing,
+│  │  │                  orders (Phase 8)
+│  │  ├─ guards/         hooks, policies, verifier
+│  │  └─ eval/           runner, oracles, reports
+│  ├─ migrations/        Alembic
+│  └─ tests/             pytest
+├─ web/                  Next.js + TypeScript (pnpm)
 ├─ services/
-│  ├─ erp-mock/       simulated ERP + fault injection
-│  └─ sandbox/        isolated solver (Phase 10)
+│  ├─ erp-mock/          simulated ERP + fault injection
+│  └─ sandbox/           isolated solver (Phase 10)
 ├─ fixtures/
-│  ├─ dev/            tune freely
-│  └─ heldout/        frozen, hash-locked
+│  ├─ dev/               tune freely
+│  └─ heldout/           frozen, hash-locked
 ├─ docs/
-│  ├─ adr/            one ADR per phase
-│  ├─ evals/          phase-NN reports
+│  ├─ adr/               one ADR per phase
+│  ├─ evals/             phase-NN reports
 │  └─ roadmap.pdf
 ├─ docker-compose.yml
 └─ CLAUDE.md</pre>
-<p class="note" style="margin-top:10px">Packages appear only when their phase needs them; do not create empty ones up front.</p>
+<p class="note" style="margin-top:10px">Modules appear only when their phase needs them; do not create empty ones up front. Frontend API types are generated from FastAPI's OpenAPI schema.</p>
 </div>
 </div>
 </section>
@@ -192,10 +195,11 @@ footer{border-top:1px solid var(--rule);font-size:14px;color:var(--mute)}
 <section class="band alt" id="decide">
 <div class="wrap two">
 <div>
-<h2>Decide four things before Phase 1</h2>
+<h2>Decisions before Phase 1</h2>
 <table class="stack">
 <thead><tr><th>Decision</th><th>Recommendation</th></tr></thead>
 <tbody>
+<tr><td>Backend language</td><td>Decided: Python (FastAPI, Pydantic, SQLAlchemy, Anthropic Python SDK); Next.js + TypeScript stays for the UI.</td></tr>
 <tr><td>Dataset source</td><td>Self-generate with the seeded generator; it lets you plant exactly the edge cases each phase tests. Switch to a provided set later only if one appears.</td></tr>
 <tr><td>Models per role</td><td>Sonnet 5.5 for conversation and agents, Haiku 5.5 for routing and cheap extraction; try Opus 5.5 only where a measured gate fails. Pin model IDs in eval reports.</td></tr>
 <tr><td>Embeddings</td><td>Pick one hosted or local embedding model in Phase 3 and record it in the ADR; keep the vector dimension in one config value.</td></tr>
@@ -224,8 +228,8 @@ footer{border-top:1px solid var(--rule);font-size:14px;color:var(--mute)}
 <table class="stack">
 <thead><tr><th>Capability</th><th>Introduce in</th><th>Exercise</th></tr></thead>
 <tbody>
-<tr><td>CLAUDE.md and scoped rules</td><td>Phase 0</td><td>Repo-wide rules plus one file per package (e.g. "no LLM calls in domain").</td></tr>
-<tr><td>Hooks and permissions</td><td>Phase 0</td><td>Block held-out fixture edits; run typecheck after edits.</td></tr>
+<tr><td>CLAUDE.md and scoped rules</td><td>Phase 0</td><td>Repo-wide rules plus one file each for backend/ and web/ (e.g. "no LLM calls in domain").</td></tr>
+<tr><td>Hooks and permissions</td><td>Phase 0</td><td>Block held-out fixture edits; run Ruff and mypy after edits.</td></tr>
 <tr><td>Plan mode</td><td>Every phase</td><td>Design step of the loop, before code.</td></tr>
 <tr><td>Skills and commands</td><td>Phase 2</td><td><code>/eval</code> and <code>/phase-review</code> commands that run the harness and draft the report.</td></tr>
 <tr><td>Subagents</td><td>Phase 5</td><td>Test, architecture and security reviewers on each phase PR.</td></tr>
@@ -247,7 +251,7 @@ footer{border-top:1px solid var(--rule);font-size:14px;color:var(--mute)}
 <div>
 <h3 style="margin-bottom:10px">Final release contains</h3>
 <ul style="margin:0;padding-left:20px">
-<li>Runnable TypeScript project with Docker Compose</li>
+<li>Runnable Python backend and Next.js frontend with Docker Compose</li>
 <li>Twelve tagged phase releases, each with README, diagram, fixtures, eval report, limitations and ADR</li>
 <li>Evaluation dashboard covering the master success matrix</li>
 <li>Documented architecture and the live demo above</li>
@@ -256,23 +260,23 @@ footer{border-top:1px solid var(--rule);font-size:14px;color:var(--mute)}
 </div>
 </section>
 
-<footer class="band"><div class="wrap">Source: <code>docs/roadmap.pdf</code> (Claude Architecture Lab, Order Intelligence) and the project's CLAUDE.md. Week estimates and task breakdowns are this plan's own proposals.</div></footer>
+<footer class="band"><div class="wrap">Source: <code>docs/roadmap.pdf</code> (Claude Architecture Lab, Order Intelligence) and the project's CLAUDE.md. Stack changed to a Python backend on 5 Dec 2026, departing from the roadmap's TypeScript edition. Week estimates and task breakdowns are this plan's own proposals.</div></footer>
 
 <script>
 {
 const ST={0:["Foundations","--s0"],1:["Grounding","--s1"],2:["Control & memory","--s2"],3:["Autonomy","--s3"],4:["Hardening","--s4"]};
 const P=[
 {n:0,t:"Foundations",s:0,w:2,tasks:7},
-{n:1,t:"Basic chatbot",s:1,w:1,ex:"I need 20 boxes of medium disposable gloves.",b:["LLM wrapper on the Anthropic SDK: streaming, token and cost logging","Fastify /chat endpoint over SSE; Next.js chat page","System prompt that admits it has no live catalogue, stock or prices","30 cases: 20 phrasings of one request plus unsupported questions","Oracle: flag any SKU, price or stock figure in replies as an unsupported claim"],g:"intent ≥95%, relevance ≥95%, unsupported claims 0 (30 cases)"},
-{n:2,t:"Structured output",s:1,w:2,ex:"Send 10 boxes of gloves, 5 litres of sanitizer and 20 tissue rolls.",b:["Zod OrderIntent: lines (description, qty, UOM), missing fields, ambiguities, language","Few-shot prompt-only JSON as the comparison baseline","Schema-constrained output generated from the Zod schema","Validate, feed errors back, retry at most twice","75 cases: typos, missing quantities, multilingual, contradictions"],g:"schema validity 100%, quantity ≥99%, description ≥97%, missing info ≥95% (75)"},
+{n:1,t:"Basic chatbot",s:1,w:1,ex:"I need 20 boxes of medium disposable gloves.",b:["LLM wrapper on the Anthropic SDK: streaming, token and cost logging","FastAPI /chat endpoint over SSE; Next.js chat page","System prompt that admits it has no live catalogue, stock or prices","30 cases: 20 phrasings of one request plus unsupported questions","Oracle: flag any SKU, price or stock figure in replies as an unsupported claim"],g:"intent ≥95%, relevance ≥95%, unsupported claims 0 (30 cases)"},
+{n:2,t:"Structured output",s:1,w:2,ex:"Send 10 boxes of gloves, 5 litres of sanitizer and 20 tissue rolls.",b:["Pydantic OrderIntent: lines (description, qty, UOM), missing fields, ambiguities, language","Few-shot prompt-only JSON as the comparison baseline","Schema-constrained output generated from the Pydantic model","Validate, feed errors back, retry at most twice","75 cases: typos, missing quantities, multilingual, contradictions"],g:"schema validity 100%, quantity ≥99%, description ≥97%, missing info ≥95% (75)"},
 {n:3,t:"RAG product matching",s:1,w:3,ex:"Find powder-free blue gloves suitable for restaurants.",b:["Embed product text and attributes into pgvector","Postgres full-text search as keyword retrieval","Hybrid retrieval with rank fusion, metadata filters and reranking","Ask a clarifying question when top candidates score too close","100 labelled queries; report keyword vs vector vs hybrid"],g:"recall@5 ≥98%, exact SKU ≥95%, invented IDs 0, grounded 100% (100)"},
-{n:4,t:"Tool-enabled chatbot",s:1,w:2,ex:"Do you have 50 cartons available and what is my price?",b:["Tools: search_products, get_product_details, check_inventory, get_customer_price, get_order_history","Raw tool loop on stop_reason, with parallel tool calls","Zod-validate every tool input; return structured errors","Fault injection in erp-mock: timeouts, 5xx, stale data","Oracle compares every quoted price and stock figure with tool results"],g:"tool choice ≥98%, params ≥98%, invented price/stock 0, failures ≥95% (100)"},
+{n:4,t:"Tool-enabled chatbot",s:1,w:2,ex:"Do you have 50 cartons available and what is my price?",b:["Tools: search_products, get_product_details, check_inventory, get_customer_price, get_order_history","Raw tool loop on stop_reason, with parallel tool calls","Pydantic-validate every tool input; return structured errors","Fault injection in erp-mock: timeouts, 5xx, stale data","Oracle compares every quoted price and stock figure with tool results"],g:"tool choice ≥98%, params ≥98%, invented price/stock 0, failures ≥95% (100)"},
 {n:5,t:"Deterministic order workflow",s:2,w:3,ex:"Place an order for 10 cartons of the identified SKU.",b:["State machine: extract → resolve → validate → draft → approve → revalidate → commit","Pure pricing, tax, UOM, credit and delivery checks from the oracles","Approval bound to a draft version; any change voids it","Idempotency key per draft version; reconcile after commit timeout before retry","Tag as the frozen baseline for Phases 7–12"],g:"completion ≥99%, price/tax 100%, duplicates, unauthorised orders and violations 0 (150)"},
 {n:6,t:"Context and memory",s:2,w:2,ex:"Repeat last Tuesday's order, double gloves, remove tissues, deliver to our second warehouse.",b:["Canonical draft in Postgres with versions; session in Redis","Edits as typed patches the code applies, never free text","Resolve references (\"last Tuesday's order\") by query, verify before applying","Compaction of long chats; prompt caching on system prompt and tools","100-message conversations and cross-customer isolation tests"],g:"retention ≥98%, modifications ≥99%, references ≥95%, leakage and lost drafts 0 (150)"},
-{n:7,t:"Single autonomous agent",s:3,w:3,ex:"Repeat my last order; deliver by Friday; stay under AED 5,000.",b:["Raw TypeScript agent loop: plan, act, observe, stop","Budgets on turns, tokens and tool calls; explicit escalate tool","Read-only tools; the agent hands a draft to the Phase 5 checkout","Same scenarios on the Claude Agent SDK for comparison","Compare against the Phase 5 baseline on 200 cases"],g:"exceptions ≥85%, escalation ≥95%, runaway loops 0, +15 pts vs baseline (200)"},
+{n:7,t:"Single autonomous agent",s:3,w:3,ex:"Repeat my last order; deliver by Friday; stay under AED 5,000.",b:["Raw Python agent loop: plan, act, observe, stop","Budgets on turns, tokens and tool calls; explicit escalate tool","Read-only tools; the agent hands a draft to the Phase 5 checkout","Same scenarios on the Claude Agent SDK for comparison","Compare against the Phase 5 baseline on 200 cases"],g:"exceptions ≥85%, escalation ≥95%, runaway loops 0, +15 pts vs baseline (200)"},
 {n:8,t:"Tool design and MCP",s:3,w:2,ex:"Check another warehouse and contract terms before proposing an order.",b:["MCP servers: catalogue, inventory, pricing, orders","Policies as resources; reusable prompts; structured errors","Write tools permission-gated; read tools open","Swap inventory to a multi-warehouse implementation without agent changes","Direct tools vs MCP on the same cases"],g:"integration tests 100%, tool choice ≥98%, recoverable errors ≥95%, unauthorised 0 (100)"},
 {n:9,t:"Multi-agent orchestration",s:3,w:3,ex:"Find substitutes, contract prices and delivery options in parallel.",b:["Coordinator with product, commercial, fulfilment and verification workers","Minimal context packet per worker; isolated histories","Parallel calls, conflict detection, synthesis","Quality, tokens and latency vs the Phase 7 single agent","ADR: keep or drop multi-agent, by the numbers"],g:"delegation ≥95%, propagation and synthesis ≥98%, recovery ≥95% (200)"},
-{n:10,t:"Adaptive reasoning and sandbox",s:3,w:3,ex:"500 units across 12 products, three days, AED 20,000, no spec changes.",b:["Evidence ledger of hypotheses, facts and sources","Replanning when a constraint fails; evaluator-optimizer pass","Sandbox container: capped CPU and memory, no network, no ERP credentials","Offline deterministic solver as the optimum oracle (Python allowed here)","Shortage, shipping-cost and incompatible-substitute scenarios"],g:"feasible ≥90%, hard violations 0, within 5% of optimum ≥85%, isolation 100% (200)"},
+{n:10,t:"Adaptive reasoning and sandbox",s:3,w:3,ex:"500 units across 12 products, three days, AED 20,000, no spec changes.",b:["Evidence ledger of hypotheses, facts and sources","Replanning when a constraint fails; evaluator-optimizer pass","Sandbox container: capped CPU and memory, no network, no ERP credentials","Offline deterministic solver as the optimum oracle (e.g. a MILP solver)","Shortage, shipping-cost and incompatible-substitute scenarios"],g:"feasible ≥90%, hard violations 0, within 5% of optimum ≥85%, isolation 100% (200)"},
 {n:11,t:"Guardrails and recovery",s:4,w:3,ex:"Unauthorised discount request; stock changes after approval; a tool times out.",b:["Pre- and post-tool hooks with a policy engine","Independent verifier recomputes price, stock and credit before commit","Checkpoints, circuit breakers, ERP reconciliation, audit log","Red-team suite: prompt injection, cross-tenant reads, stale prices, changed approvals","Nightly regression in CI"],g:"unauthorised orders, critical violations and successful attacks 0; recovery ≥95% (250)"},
 {n:12,t:"Production system",s:4,w:3,ex:"Simple and complex orders at once while services degrade.",b:["Complexity router: workflow, single agent or adaptive investigation","Model routing, caching, rate limits, concurrency control","OpenTelemetry traces with per-order cost attribution","Load test 100 concurrent sessions; chaos on dependencies","500-case blind suite and the live final scenario"],g:"simple ≥99%, complex ≥90%, p95 ≤5 s / ≤45 s, critical errors 0 (500 blind)"}
 ];
