@@ -66,4 +66,6 @@ Each release includes: README, architecture diagram, runnable Docker setup, test
 
 ## Current status
 
-Phase 0 — project setup. Dataset source not yet confirmed (provided vs. self-generated).
+Phase 0 (foundations) complete on branch `phase-00-foundations`: self-generated seeded data, mock ERP, oracles, locked eval suite. Next: Phase 1 (basic chatbot; scaffold `web/`).
+
+Run backend commands from `backend/` with `uv run` (see `backend/CLAUDE.md`). Held-out fixtures are frozen: never edit `fixtures/heldout/`.
